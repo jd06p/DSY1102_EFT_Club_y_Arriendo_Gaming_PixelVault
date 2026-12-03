@@ -1,1 +1,1 @@
-# EFT-POO-TallerMecanicaPro
+# DSY1102_EFT_Club_y_Arriendo_Gaming_PixelVault
