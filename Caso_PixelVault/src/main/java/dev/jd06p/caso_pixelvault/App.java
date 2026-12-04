@@ -1,5 +1,6 @@
 package dev.jd06p.caso_pixelvault;
 
+import dev.jd06p.caso_pixelvault.controller.MainController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -10,10 +11,11 @@ import java.io.IOException;
 public class App extends Application {
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource("view/hello-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 320, 240);
-        stage.setTitle("Hello!");
-        stage.setScene(scene);
+        Navegador.setStage(stage);
+        stage.setMinHeight(600);
+        stage.setMinWidth(800);
+
+        MainController controlador = Navegador.navegar("main-view.fxml", "Controlador de Prestamos de Videojuegos");
         stage.show();
     }
 }
