@@ -40,7 +40,7 @@
          <Button fx:id="btnEditar" mnemonicParsing="false" text="Editar" />
          <Button fx:id="btnEliminar" mnemonicParsing="false" text="Eliminar" />
          <Button fx:id="btnComprobante" mnemonicParsing="false" text="Ver Ticket" />
-         <Button fx:id="btnAcercaDe" mnemonicParsing="false" text="Acerca de" />
+          <Button fx:id="btnAcercaDe" mnemonicParsing="false" onAction="#onAbout" text="Acerca de" />
       </children>
    </HBox>
 </VBox>
