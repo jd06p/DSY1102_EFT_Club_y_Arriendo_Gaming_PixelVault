@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+
+<AnchorPane prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="dev.jd06p.caso_pixelvault.controller.AboutController">
+   <children>
+      <Label layoutX="7.0" layoutY="129.0" prefHeight="17.0" prefWidth="573.0" text="Acerca de" textAlignment="CENTER">
+         <font>
+            <Font name="System Bold" size="36.0" />
+         </font>
+      </Label>
+      <Button layoutX="268.0" layoutY="223.0" mnemonicParsing="false" onAction="#onBack" text="Volver" />
+   </children>
+</AnchorPane>
