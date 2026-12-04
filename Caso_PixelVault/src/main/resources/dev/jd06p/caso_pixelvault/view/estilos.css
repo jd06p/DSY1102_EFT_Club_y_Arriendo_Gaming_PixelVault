@@ -1,0 +1,17 @@
+.root {
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-background-color: #f4f6f9;
+}
+
+.fila-reservado {
+    -fx-background-color: #fff3cd;
+}
+
+.fila-en-uso {
+    -fx-background-color: #d1e7dd;
+}
+
+.fila-finalizado {
+    -fx-background-color: #e2e3e5;
+    -fx-text-fill: #6c757d;
+}
