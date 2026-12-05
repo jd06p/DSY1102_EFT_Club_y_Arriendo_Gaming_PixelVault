@@ -10,17 +10,19 @@ public class PrestamoController {
 
     @FXML private TextField txtCodigo;
     @FXML private ComboBox<String> cmbTipoPrestamo;
-    @FXML private TextField txtDias;
     @FXML private TextField txtVideojuego;
+    @FXML private ComboBox<String> cmbPlataforma;
+    @FXML private ComboBox<String> cmbClasificacionEdad;
+    @FXML private TextField txtTarifaBase;
     @FXML private TextField txtEstado;
 
     @FXML private TitledPane paneFisico;
+    @FXML private TextField txtDias;
     @FXML private ComboBox<String> cmbEstadoDisco;
-    @FXML private CheckBox chkCajaManual;
 
     @FXML private TitledPane paneDigital;
-    @FXML private TextField txtPlataforma;
-    @FXML private TextField txtCodigoActivacion;
+    @FXML private ComboBox<String> cmbRegion;
+    @FXML private TextField txtHorasAcceso;
 
     @FXML private RadioButton rbExistente;
     @FXML private RadioButton rbNuevo;
@@ -37,7 +39,10 @@ public class PrestamoController {
     @FXML
     public void initialize() {
         cmbTipoPrestamo.getItems().addAll("Préstamo Físico", "Pase Digital");
-        cmbEstadoDisco.getItems().addAll("Impecable", "Buen estado", "Desgaste leve");
+        cmbPlataforma.getItems().addAll("PS5", "XBOX_SERIES", "NINTENDO_SWITCH", "PC");
+        cmbClasificacionEdad.getItems().addAll("TODOS", "MAYORES_13", "MAYORES_18");
+        cmbEstadoDisco.getItems().addAll("SELLADO", "COMO_NUEVO", "USADO");
+        cmbRegion.getItems().addAll("CHILE", "USA", "EUROPA");
         cmbMembresia.getItems().addAll("BRONCE", "PLATA", "ORO");
 
         cmbTipoPrestamo.valueProperty().addListener((obs, ant, nuevo) -> {
