@@ -18,4 +18,9 @@ public class MainController {
         AboutController controller = Navegador.navegar("about-view.fxml","Acerca de");
     }
 
+    @FXML
+    protected void onIrPrestamo() {
+        Navegador.navegar("prestamo-view.fxml", "Registro de Préstamo");
+    }
+
 }

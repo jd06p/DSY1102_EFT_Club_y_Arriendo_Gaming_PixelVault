@@ -36,8 +36,8 @@
    </TableView>
    <HBox alignment="CENTER_RIGHT" prefHeight="100.0" prefWidth="200.0" spacing="12.0">
       <children>
-         <Button fx:id="btnNuevo" mnemonicParsing="false" text="Nuevo Prestamo" />
-         <Button fx:id="btnEditar" mnemonicParsing="false" text="Editar" />
+          <Button fx:id="btnNuevo" mnemonicParsing="false" onAction="#onIrPrestamo" text="Nuevo Prestamo" />
+          <Button fx:id="btnEditar" mnemonicParsing="false" text="Editar" />
          <Button fx:id="btnEliminar" mnemonicParsing="false" text="Eliminar" />
          <Button fx:id="btnComprobante" mnemonicParsing="false" text="Ver Ticket" />
           <Button fx:id="btnAcercaDe" mnemonicParsing="false" onAction="#onAbout" text="Acerca de" />
