@@ -61,4 +61,25 @@ public class PaseDigital extends PrestamoVideojuego{
         return getTarifaBase()+(500*horasAcceso)+recargo;
     }
 
+    @Override
+    public String emitirTicketDigital() {
+        int costoHoras = 500 * getHorasAcceso();
+        int subtotal = getTarifaBase() + costoHoras;
+        int recargo= calcularCostoTotal()-subtotal;
+        return "Comprobante digital\n"+
+                "Codigo: "+getCodigo()+ "\n"+
+                "Jugador: "+getJugador().getNickname()+"\n"+
+                "Tipo de prestamo: Digital\n"+
+                "Tarifa base: $"+getTarifaBase()+"\n"+
+                "Region de la cuenta: "+getRegionCuenta()+"\n"+
+                "Horas de acceso: "+getHorasAcceso()+"\n"+
+                "Costo horas: $"+costoHoras+"\n"+
+                "Subtotal: $"+subtotal+"\n"+
+                "Recargo regional: $"+recargo+"\n"+
+                "Costo total: $"+calcularCostoTotal()+"\n"+
+                "Puntos obtenidos: "+calcularPuntosFidelidad()+"\n";
+    }
+
+
+
 }

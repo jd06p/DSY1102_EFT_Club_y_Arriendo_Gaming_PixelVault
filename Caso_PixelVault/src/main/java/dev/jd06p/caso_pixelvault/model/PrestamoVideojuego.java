@@ -1,6 +1,6 @@
 package dev.jd06p.caso_pixelvault.model;
 
-public abstract class PrestamoVideojuego {
+public abstract class PrestamoVideojuego implements ComprobanteServicio {
 
     private String codigo;
     private String tituloJuego;
@@ -124,7 +124,30 @@ public abstract class PrestamoVideojuego {
         this.jugador=jugador;
     }
 
+
+    //estos son los puntos de fidelidad
+    //se calcula los puntos base utilizando una división entre enteros.
+    //por ejemplo, si el préstamo cuesta 13.500, obtendremos 13 puntos base, porque Java descarta la parte decimal en una division entre enteros.
+    //y la segunda instrucción obtiene la membresía del jugador asociado:
+
+    public int calcularPuntosFidelidad(){
+        int puntos= calcularCostoTotal()/1000;
+        String membresia=getJugador().getNivelMembresia();
+        if("PLATA".equals(membresia)){
+            puntos*=2;
+        }else if("ORO".equals(membresia)){
+            puntos*=3;
+        }
+
+        return puntos;
+    }
+
     public abstract int calcularCostoTotal();
+
+
+
+
+
 
 }
 

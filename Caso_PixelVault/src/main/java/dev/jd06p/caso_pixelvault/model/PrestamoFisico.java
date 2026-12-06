@@ -1,6 +1,6 @@
 package dev.jd06p.caso_pixelvault.model;
 
-public class PrestamoFisico extends PrestamoVideojuego {
+public class PrestamoFisico extends PrestamoVideojuego{
     private String estadoDisco;
     private int diasArriendo;
     public PrestamoFisico(String codigo, String tituloJuego,
@@ -65,4 +65,22 @@ public class PrestamoFisico extends PrestamoVideojuego {
         }
         return (getTarifaBase()*diasArriendo)+recargo;
     }
+
+    @Override
+    public String emitirTicketDigital() {
+        int subtotal=getTarifaBase()*getDiasArriendo();
+        int recargo =calcularCostoTotal()-subtotal;
+        return "Comprobante digital\n"+
+                "Codigo: "+getCodigo()+ "\n"+
+                "Jugador: "+getJugador().getNickname()+"\n"+
+                "Tipo de prestamo: Fisico\n"+
+                "Tarifa base: $"+getTarifaBase()+"\n"+
+                "Dias de arriendo: "+getDiasArriendo()+"\n"+
+                "Estado del disco: "+getEstadoDisco()+"\n"+
+                "Subtotal: $"+subtotal+"\n"+
+                "Recargo: $"+recargo+"\n"+
+                "Costo total: $"+calcularCostoTotal()+"\n"+
+                "Puntos obtenidos: "+calcularPuntosFidelidad()+"\n";
+    }
+
 }
