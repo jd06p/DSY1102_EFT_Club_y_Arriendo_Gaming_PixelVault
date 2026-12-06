@@ -2,11 +2,20 @@ package dev.jd06p.caso_pixelvault.controller;
 
 import dev.jd06p.caso_pixelvault.Navegador;
 import dev.jd06p.caso_pixelvault.model.Jugador;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
+import javafx.scene.control.ToggleGroup;
+import javafx.util.StringConverter;
 
 public class PrestamoController {
+
+    private static final String TIPO_FISICO = "Préstamo Físico";
+    private static final String TIPO_DIGITAL = "Pase Digital";
 
     @FXML private TextField txtCodigo;
     @FXML private ComboBox<String> cmbTipoPrestamo;
@@ -37,62 +46,124 @@ public class PrestamoController {
     @FXML private Button btnCancelar;
 
     @FXML
-    public void initialize() {
-        cmbTipoPrestamo.getItems().addAll("Préstamo Físico", "Pase Digital");
+    private void initialize() {
+        cmbTipoPrestamo.getItems().addAll(TIPO_FISICO, TIPO_DIGITAL);
         cmbPlataforma.getItems().addAll("PS5", "XBOX_SERIES", "NINTENDO_SWITCH", "PC");
         cmbClasificacionEdad.getItems().addAll("TODOS", "MAYORES_13", "MAYORES_18");
         cmbEstadoDisco.getItems().addAll("SELLADO", "COMO_NUEVO", "USADO");
         cmbRegion.getItems().addAll("CHILE", "USA", "EUROPA");
         cmbMembresia.getItems().addAll("BRONCE", "PLATA", "ORO");
 
-        cmbTipoPrestamo.valueProperty().addListener((obs, ant, nuevo) -> {
-            paneFisico.setDisable(!"Préstamo Físico".equals(nuevo));
-            paneDigital.setDisable(!"Pase Digital".equals(nuevo));
-        });
+        cmbTipoPrestamo.valueProperty().addListener((obs, anterior, actual) -> actualizarCamposPorTipo());
+        grupoJugador.selectedToggleProperty().addListener((obs, anterior, actual) -> actualizarCamposJugador());
 
+        configurarComboJugador();
+        cargarJugadores();
+        actualizarCamposPorTipo();
         actualizarCamposJugador();
-        grupoJugador.selectedToggleProperty().addListener((obs, ant, nuevo) -> actualizarCamposJugador());
+    }
+
+
+    @FXML
+    private void onRegistrar() {
+        Jugador jugador;
+        try {
+            jugador = obtenerJugador();
+        } catch (IllegalArgumentException e) {
+            mostrarError(e.getMessage());
+            return;
+        }
+
+        if (rbNuevo.isSelected()) {
+            cmbJugador.getItems().add(jugador);
+        }
+        mostrarExito("Jugador listo para el préstamo: " + describir(jugador)
+                + " - Membresía: " + jugador.getNivelMembresia() + ".");
+    }
+
+    @FXML
+    private void onCancelar() {
+        Navegador.navegar("main-view.fxml", "Controlador de Prestamos de Videojuegos");
+    }
+
+    private void configurarComboJugador() {
+        cmbJugador.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Jugador jugador) {
+                return jugador == null ? "" : describir(jugador);
+            }
+
+            @Override
+            public Jugador fromString(String texto) {
+                return null;
+            }
+        });
+    }
+
+    private void cargarJugadores() {
+        cmbJugador.getItems().addAll(
+                new Jugador("12345678-5", "ShadowHunter", "shadow@pixelvault.cl", "ORO"),
+                new Jugador("98765432-1", "PixelQueen", "queen@pixelvault.cl", "PLATA")
+        );
+    }
+
+    private Jugador obtenerJugador() {
+        if (rbExistente.isSelected()) {
+            Jugador seleccionado = cmbJugador.getValue();
+            if (seleccionado == null) {
+                throw new IllegalArgumentException("Debes seleccionar un jugador existente.");
+            }
+            return seleccionado;
+        }
+        return crearDesdeFormulario();
+    }
+
+    private Jugador crearDesdeFormulario() {
+        String rut = leerTexto(txtRut);
+        String nickname = leerTexto(txtNickname);
+        String correo = leerTexto(txtCorreo);
+        return new Jugador(rut, nickname, correo, cmbMembresia.getValue());
+    }
+
+    private String leerTexto(TextField campo) {
+        return campo.getText() == null ? "" : campo.getText().trim();
+    }
+
+    private void actualizarCamposPorTipo() {
+        boolean esFisico = TIPO_FISICO.equals(cmbTipoPrestamo.getValue());
+        boolean esDigital = TIPO_DIGITAL.equals(cmbTipoPrestamo.getValue());
+        paneFisico.setDisable(!esFisico);
+        paneDigital.setDisable(!esDigital);
     }
 
     private void actualizarCamposJugador() {
         boolean esExistente = rbExistente.isSelected();
         cmbJugador.setDisable(!esExistente);
-
         txtRut.setDisable(esExistente);
         txtNickname.setDisable(esExistente);
         txtCorreo.setDisable(esExistente);
         cmbMembresia.setDisable(esExistente);
-    }
 
-    @FXML
-    private void registrarPrestamo(ActionEvent event) {
-        try {
-            Jugador jugadorSeleccionado;
-            if (rbExistente.isSelected()) {
-                jugadorSeleccionado = cmbJugador.getValue();
-                if (jugadorSeleccionado == null) {
-                    throw new IllegalArgumentException("Debes seleccionar un jugador existente.");
-                }
-            } else {
-                jugadorSeleccionado = new Jugador(
-                        txtRut.getText(),
-                        txtNickname.getText(),
-                        txtCorreo.getText(),
-                        cmbMembresia.getValue()
-                );
-            }
-
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Registro validado",
-                    "Formulario listo para el jugador: " + jugadorSeleccionado.getNickname());
-
-        } catch (IllegalArgumentException e) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Datos inválidos", e.getMessage());
+        if (esExistente) {
+            txtRut.clear();
+            txtNickname.clear();
+            txtCorreo.clear();
+            cmbMembresia.setValue(null);
+        } else {
+            cmbJugador.setValue(null);
         }
     }
 
-    @FXML
-    private void cancelar(ActionEvent event) {
-        Navegador.navegar("main-view.fxml", "PixelVault");
+    private String describir(Jugador jugador) {
+        return jugador.getNickname() + " (" + jugador.getRut() + ")";
+    }
+
+    private void mostrarExito(String mensaje) {
+        mostrarAlerta(Alert.AlertType.INFORMATION, "Operación exitosa", mensaje);
+    }
+
+    private void mostrarError(String mensaje) {
+        mostrarAlerta(Alert.AlertType.WARNING, "Datos inválidos", mensaje);
     }
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {

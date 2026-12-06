@@ -141,8 +141,8 @@
                 </TitledPane>
                 <HBox alignment="CENTER_RIGHT" spacing="12.0">
                     <children>
-                        <Button fx:id="btnRegistrar" mnemonicParsing="false" onAction="#registrarPrestamo" text="Registrar" />
-                        <Button fx:id="btnCancelar" mnemonicParsing="false" onAction="#cancelar" text="Cancelar" />
+                        <Button fx:id="btnRegistrar" mnemonicParsing="false" onAction="#onRegistrar" text="Registrar" />
+                        <Button fx:id="btnCancelar" mnemonicParsing="false" onAction="#onCancelar" text="Cancelar" />
                     </children>
                 </HBox>
             </children>
