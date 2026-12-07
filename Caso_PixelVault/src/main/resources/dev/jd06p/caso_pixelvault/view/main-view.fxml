@@ -27,7 +27,7 @@
        <TableColumn fx:id="colTitulo" prefWidth="75.0" text="Videojuego" />
          <TableColumn fx:id="colTipo" prefWidth="75.0" text="Modalidad" />
          <TableColumn fx:id="colJugador" prefWidth="75.0" text="Jugador" />
-         <TableColumn fx:id="colEstado" prefWidth="25.60003662109375" text="Estado" />
+         <TableColumn fx:id="colEstado" prefWidth="95.0" text="Estado" />
          <TableColumn fx:id="colCosto" prefWidth="75.0" text="Costo Total" />
       </columns>
       <columnResizePolicy>
