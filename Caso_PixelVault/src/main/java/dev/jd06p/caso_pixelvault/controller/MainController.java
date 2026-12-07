@@ -73,7 +73,7 @@ public class MainController {
         colCosto.setCellValueFactory(cellData ->
                 new SimpleObjectProperty<>(cellData.getValue().calcularCostoTotal()));
 
-        cmbFiltroEstado.getItems().addAll("TODOS", "RESERVADO", "ACTIVO", "DEVUELTO", "CANCELADO");
+        cmbFiltroEstado.getItems().addAll("TODOS", "RESERVADO", "EN_USO", "FINALIZADO");
         cmbFiltroEstado.setValue("TODOS");
 
         cargarDatosPrueba();
@@ -120,7 +120,9 @@ public class MainController {
             boolean coincideTexto = texto.isEmpty()
                     || prestamo.getCodigo().toLowerCase().contains(texto)
                     || prestamo.getTituloJuego().toLowerCase().contains(texto)
-                    || prestamo.getJugador().getNickname().toLowerCase().contains(texto);
+                    || prestamo.getJugador().getNickname().toLowerCase().contains(texto)
+                    || prestamo.getJugador().getRut().contains(texto);
+
 
             boolean coincideEstado = (estadoSeleccionado == null || estadoSeleccionado.equals("TODOS"))
                     || prestamo.getEstado().equalsIgnoreCase(estadoSeleccionado);
