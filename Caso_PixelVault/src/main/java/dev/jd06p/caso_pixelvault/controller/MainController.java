@@ -17,6 +17,9 @@ import javafx.scene.control.TextField;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.scene.control.ComboBox;
+
+import java.util.Locale;
+
 public class MainController {
     @FXML
     private Label welcomeText;
@@ -121,7 +124,7 @@ public class MainController {
                     || prestamo.getCodigo().toLowerCase().contains(texto)
                     || prestamo.getTituloJuego().toLowerCase().contains(texto)
                     || prestamo.getJugador().getNickname().toLowerCase().contains(texto)
-                    || prestamo.getJugador().getRut().contains(texto);
+                    || prestamo.getJugador().getRut().toLowerCase().contains(texto);
 
 
             boolean coincideEstado = (estadoSeleccionado == null || estadoSeleccionado.equals("TODOS"))
