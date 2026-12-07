@@ -26,7 +26,7 @@ VALUES (
     'ORO'
 );
 
--- PRESTAMOS FISICOS
+-- PRESTAMOS
 
 
 INSERT INTO prestamo (
@@ -136,6 +136,33 @@ VALUES (
     5,
     '22222222-2'
 );
+
+
+INSERT INTO prestamo (
+    codigo,
+    tipo,
+    titulo_juego,
+    plataforma,
+    clasificacion_edad,
+    tarifa_base,
+    estado,
+    estado_disco,
+    dias_arriendo,
+    jugador_rut
+)
+VALUES (
+    'JUE-' || LPAD(seq_prestamo.NEXTVAL, 4, '0'),
+    'FISICO',
+    'Spider-Man 2',
+    'PS5',
+    'MAYORES_13',
+    9000,
+    'EN_USO',
+    'USADO',
+    4,
+    '12345678-5'
+);
+
 
 
 COMMIT;

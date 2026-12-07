@@ -1,11 +1,16 @@
-//tablas
+--eliminacion de tablas
+--DROP TABLE prestamo;
+--DROP TABLE jugador;
+--DROP SEQUENCE seq_prestamo;
+
+
+--tablas
 
 CREATE TABLE jugador (
-    rut     VARCHAR2(10) NOT NULL,
-    nickname    VARCHAR2(25) NOT NULL UNIQUE,
-    correo  VARCHAR2(100) NOT NULL,
-    nivel_membresia     VARCHAR2(6) NOT NULL
-    
+    rut VARCHAR2(10) NOT NULL,
+    nickname VARCHAR2(25) NOT NULL,
+    correo VARCHAR2(100) NOT NULL,
+    nivel_membresia VARCHAR2(6) NOT NULL
 );
 
 ALTER TABLE jugador ADD CONSTRAINT pk_jugador
@@ -13,7 +18,10 @@ ALTER TABLE jugador ADD CONSTRAINT pk_jugador
 
 ALTER TABLE jugador ADD CONSTRAINT chk_jugador_membresia
     CHECK (nivel_membresia IN ('BRONCE', 'PLATA', 'ORO'));
-    
+
+ALTER TABLE jugador ADD CONSTRAINT uk_jugador_nickname
+    UNIQUE (nickname);    
+
 
 
 CREATE TABLE prestamo (
@@ -31,14 +39,16 @@ CREATE TABLE prestamo (
     jugador_rut     VARCHAR2(10)    NOT NULL
 );    
 
-ALTER TABLE prestamo ADD CONSTRAINT codigo_pk PRIMARY KEY(codigo);
+ALTER TABLE prestamo ADD CONSTRAINT pk_prestamo
+    PRIMARY KEY (codigo);
 
-ALTER TABLE prestamo ADD CONSTRAINT jugador_rut_fk FOREIGN KEY(jugador_rut)
-REFERENCES jugador(rut);
+ALTER TABLE prestamo ADD CONSTRAINT fk_prestamo_jugador
+    FOREIGN KEY (jugador_rut)
+    REFERENCES jugador(rut);
     
     
     
-//restricciones
+--restricciones
 
 ALTER TABLE prestamo ADD CONSTRAINT chk_prestamo_tipo
     CHECK (tipo IN ('FISICO', 'DIGITAL'));
@@ -76,8 +86,29 @@ ALTER TABLE prestamo ADD CONSTRAINT chk_prestamo_horas_acceso
     CHECK (horas_acceso BETWEEN 1 AND 72);           
        
     
+
+
+ALTER TABLE prestamo ADD CONSTRAINT chk_prestamo_coherencia
+CHECK (
+    (
+        tipo = 'FISICO'
+        AND estado_disco IS NOT NULL
+        AND dias_arriendo IS NOT NULL
+        AND region_cuenta IS NULL
+        AND horas_acceso IS NULL
+    )
+    OR
+    (
+        tipo = 'DIGITAL'
+        AND estado_disco IS NULL
+        AND dias_arriendo IS NULL
+        AND region_cuenta IS NOT NULL
+        AND horas_acceso IS NOT NULL
+    )
+);    
     
-//secuencias
+    
+--secuencias
 
 CREATE SEQUENCE seq_prestamo
     START WITH 1
