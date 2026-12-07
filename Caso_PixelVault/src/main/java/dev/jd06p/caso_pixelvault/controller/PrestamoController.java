@@ -11,6 +11,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.util.StringConverter;
+import dev.jd06p.caso_pixelvault.model.PaseDigital;
+import dev.jd06p.caso_pixelvault.model.PrestamoFisico;
+import dev.jd06p.caso_pixelvault.model.PrestamoVideojuego;
 
 public class PrestamoController {
 
@@ -53,6 +56,8 @@ public class PrestamoController {
         cmbEstadoDisco.getItems().addAll("SELLADO", "COMO_NUEVO", "USADO");
         cmbRegion.getItems().addAll("CHILE", "USA", "EUROPA");
         cmbMembresia.getItems().addAll("BRONCE", "PLATA", "ORO");
+        txtCodigo.setText("JUE-0001");
+        txtEstado.setText("RESERVADO");
 
         cmbTipoPrestamo.valueProperty().addListener((obs, anterior, actual) -> actualizarCamposPorTipo());
         grupoJugador.selectedToggleProperty().addListener((obs, anterior, actual) -> actualizarCamposJugador());
@@ -67,9 +72,14 @@ public class PrestamoController {
     @FXML
     private void onRegistrar() {
         Jugador jugador;
+        PrestamoVideojuego prestamo;
         try {
             jugador = obtenerJugador();
-        } catch (IllegalArgumentException e) {
+            prestamo = crearPrestamoVideojuego(jugador);
+        } catch (NumberFormatException e) {
+            mostrarError("La tarifa base, los días de arriendo y las horas de acceso deben ser números enteros válidos");
+            return;
+        }catch (IllegalArgumentException e) {
             mostrarError(e.getMessage());
             return;
         }
@@ -77,8 +87,7 @@ public class PrestamoController {
         if (rbNuevo.isSelected()) {
             cmbJugador.getItems().add(jugador);
         }
-        mostrarExito("Jugador listo para el préstamo: " + describir(jugador)
-                + " - Membresía: " + jugador.getNivelMembresia() + ".");
+        mostrarExito("Préstamo registrado correctamente.\n\n" + prestamo.emitirTicketDigital());
     }
 
     @FXML
@@ -116,6 +125,33 @@ public class PrestamoController {
             return seleccionado;
         }
         return crearDesdeFormulario();
+    }
+
+    private PrestamoVideojuego crearPrestamoVideojuego(Jugador jugador) {
+        String tipo = cmbTipoPrestamo.getValue();
+        if (tipo == null) {
+            throw new IllegalArgumentException("Debes seleccionar un tipo de préstamo:");
+        }
+        String codigo = leerTexto(txtCodigo);
+        String titulo = leerTexto(txtVideojuego);
+        String plataforma = cmbPlataforma.getValue();
+        String clasificacion = cmbClasificacionEdad.getValue();
+        int tarifaBase = Integer.parseInt(leerTexto(txtTarifaBase));
+
+        if (TIPO_FISICO.equals(tipo)) {
+            String estadoDisco = cmbEstadoDisco.getValue();
+            int diasArriendo = Integer.parseInt(leerTexto(txtDias));
+            return new PrestamoFisico(
+                    codigo, titulo, plataforma, clasificacion,
+                    tarifaBase, jugador, estadoDisco, diasArriendo
+            );
+        }
+        String region = cmbRegion.getValue();
+        int horasAcceso = Integer.parseInt(leerTexto(txtHorasAcceso));
+        return new PaseDigital(
+                codigo, titulo, plataforma, clasificacion,
+                tarifaBase, jugador, region, horasAcceso
+        );
     }
 
     private Jugador crearDesdeFormulario() {
