@@ -14,6 +14,11 @@ import javafx.collections.ObservableList;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
+import javafx.scene.control.ComboBox;
+
+import java.util.Locale;
 
 public class MainController {
     @FXML
@@ -21,6 +26,9 @@ public class MainController {
 
     @FXML
     private TextField txtBuscar;
+
+    @FXML
+    private ComboBox<String> cmbFiltroEstado;
 
     @FXML TableView<PrestamoVideojuego> tablaPrestamos;
 
@@ -68,7 +76,11 @@ public class MainController {
         colCosto.setCellValueFactory(cellData ->
                 new SimpleObjectProperty<>(cellData.getValue().calcularCostoTotal()));
 
+        cmbFiltroEstado.getItems().addAll("TODOS", "RESERVADO", "EN_USO", "FINALIZADO");
+        cmbFiltroEstado.setValue("TODOS");
+
         cargarDatosPrueba();
+        configurarFiltros();
     }
 
     private void cargarDatosPrueba() {
@@ -86,7 +98,40 @@ public class MainController {
         );
 
         listaPrestamos.addAll(p1, p2);
-        tablaPrestamos.setItems(listaPrestamos);
+    }
+
+    private void configurarFiltros() {
+        FilteredList<PrestamoVideojuego> listaFiltrada = new FilteredList<>(listaPrestamos, p -> true);
+
+        txtBuscar.textProperty().addListener((obs, anterior, nuevo) ->
+                aplicarFiltros(listaFiltrada));
+
+        cmbFiltroEstado.valueProperty().addListener((obs, anterior, nuevo) ->
+                aplicarFiltros(listaFiltrada));
+
+        SortedList<PrestamoVideojuego> listaOrdenada = new SortedList<>(listaFiltrada);
+        listaOrdenada.comparatorProperty().bind(tablaPrestamos.comparatorProperty());
+
+        tablaPrestamos.setItems(listaOrdenada);
+    }
+
+    private void aplicarFiltros(FilteredList<PrestamoVideojuego> listaFiltrada) {
+        String texto = (txtBuscar.getText() == null) ? "" : txtBuscar.getText().trim().toLowerCase();
+        String estadoSeleccionado = cmbFiltroEstado.getValue();
+
+        listaFiltrada.setPredicate(prestamo -> {
+            boolean coincideTexto = texto.isEmpty()
+                    || prestamo.getCodigo().toLowerCase().contains(texto)
+                    || prestamo.getTituloJuego().toLowerCase().contains(texto)
+                    || prestamo.getJugador().getNickname().toLowerCase().contains(texto)
+                    || prestamo.getJugador().getRut().toLowerCase().contains(texto);
+
+
+            boolean coincideEstado = (estadoSeleccionado == null || estadoSeleccionado.equals("TODOS"))
+                    || prestamo.getEstado().equalsIgnoreCase(estadoSeleccionado);
+
+            return coincideTexto && coincideEstado;
+        });
     }
 
 

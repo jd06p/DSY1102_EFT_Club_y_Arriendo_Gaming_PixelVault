@@ -17,8 +17,8 @@
    <HBox alignment="CENTER_LEFT" prefHeight="45.0" prefWidth="910.0" spacing="10.0">
       <children>
          <Label prefHeight="18.0" prefWidth="50.0" text="Buscar:" />
-         <TextField fx:id="txtBuscar" prefWidth="320.0" promptText="filtrar por codigo, juego, jugador..." />
-         <ComboBox fx:id="cmbFiltroEstado" prefWidth="150.0" promptText="Estado: TODOS" />
+          <TextField fx:id="txtBuscar" prefWidth="320.0" promptText="Filtrar por código, videojuego, apodo o RUT..." />
+          <ComboBox fx:id="cmbFiltroEstado" prefWidth="150.0" promptText="Estado: TODOS" />
       </children>
    </HBox>
    <TableView fx:id="tablaPrestamos" prefHeight="360.0" prefWidth="880.0">
@@ -27,7 +27,7 @@
        <TableColumn fx:id="colTitulo" prefWidth="75.0" text="Videojuego" />
          <TableColumn fx:id="colTipo" prefWidth="75.0" text="Modalidad" />
          <TableColumn fx:id="colJugador" prefWidth="75.0" text="Jugador" />
-         <TableColumn fx:id="colEstado" prefWidth="25.60003662109375" text="Estado" />
+         <TableColumn fx:id="colEstado" prefWidth="95.0" text="Estado" />
          <TableColumn fx:id="colCosto" prefWidth="75.0" text="Costo Total" />
       </columns>
       <columnResizePolicy>
