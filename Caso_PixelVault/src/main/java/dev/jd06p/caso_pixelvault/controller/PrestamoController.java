@@ -1,7 +1,10 @@
 package dev.jd06p.caso_pixelvault.controller;
 
 import dev.jd06p.caso_pixelvault.Navegador;
+import dev.jd06p.caso_pixelvault.dao.PersistenciaException;
 import dev.jd06p.caso_pixelvault.model.Jugador;
+import dev.jd06p.caso_pixelvault.repository.JugadorRepository;
+import dev.jd06p.caso_pixelvault.repository.PrestamoRepository;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -48,6 +51,10 @@ public class PrestamoController {
     @FXML private Button btnRegistrar;
     @FXML private Button btnCancelar;
 
+    private final PrestamoRepository prestamoRepository = new PrestamoRepository();
+    private final JugadorRepository jugadorRepository = new JugadorRepository();
+
+
     @FXML
     private void initialize() {
         cmbTipoPrestamo.getItems().addAll(TIPO_FISICO, TIPO_DIGITAL);
@@ -59,10 +66,16 @@ public class PrestamoController {
         txtCodigo.setText("JUE-0001");
         txtEstado.setText("RESERVADO");
 
+        //Pendiente hasta que este el repositorio tenga el registro transaccional conjunto
+        rbExistente.setSelected(true);
+        rbNuevo.setDisable(true);
+
         cmbTipoPrestamo.valueProperty().addListener((obs, anterior, actual) -> actualizarCamposPorTipo());
         grupoJugador.selectedToggleProperty().addListener((obs, anterior, actual) -> actualizarCamposJugador());
+        cmbJugador.valueProperty().addListener((obs, anterior, actual) -> mostrarDatosJugadorSeleccionado(actual));
 
         configurarComboJugador();
+        cargarCodigoAutomatico();
         cargarJugadores();
         actualizarCamposPorTipo();
         actualizarCamposJugador();
@@ -71,23 +84,22 @@ public class PrestamoController {
 
     @FXML
     private void onRegistrar() {
-        Jugador jugador;
-        PrestamoVideojuego prestamo;
         try {
-            jugador = obtenerJugador();
-            prestamo = crearPrestamoVideojuego(jugador);
-        } catch (NumberFormatException e) {
-            mostrarError("La tarifa base, los días de arriendo y las horas de acceso deben ser números enteros válidos");
-            return;
-        }catch (IllegalArgumentException e) {
-            mostrarError(e.getMessage());
-            return;
-        }
+            Jugador jugador = obtenerJugador();
+            PrestamoVideojuego prestamo = crearPrestamoVideojuego(jugador);
 
-        if (rbNuevo.isSelected()) {
-            cmbJugador.getItems().add(jugador);
+            prestamoRepository.insertar(prestamo);
+
+            mostrarExito("Préstamo registrado correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
+            Navegador.navegar("main-view.fxml", "Controlador de Prestamos de Videojuegos");
+        } catch (NumberFormatException e) {
+            mostrarError("La tarifa base, los días de arriendo y las horas de acceso deben ser números enteros válidos.");
+        } catch (IllegalArgumentException e) {
+            mostrarError(e.getMessage());
+        } catch (PersistenciaException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error de base de datos",
+                    "No se pudo guardar el préstamo en Oracle:\n" + e.getMessage());
         }
-        mostrarExito("Préstamo registrado correctamente.\n\n" + prestamo.emitirTicketDigital());
     }
 
     @FXML
@@ -110,10 +122,37 @@ public class PrestamoController {
     }
 
     private void cargarJugadores() {
-        cmbJugador.getItems().addAll(
-                new Jugador("12345678-5", "ShadowHunter", "shadow@pixelvault.cl", "ORO"),
-                new Jugador("98765432-1", "PixelQueen", "queen@pixelvault.cl", "PLATA")
-        );
+        try {
+            cmbJugador.getItems().setAll(jugadorRepository.listarTodos());
+
+        }catch (PersistenciaException | IllegalArgumentException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al cargar jugadores",
+                    "No se pudieron obtener los jugadores desde Oracle:\n" + e.getMessage());
+        }
+    }
+
+    private void cargarCodigoAutomatico() {
+        try {
+            txtCodigo.setText(prestamoRepository.generarCodigo());
+        }catch (PersistenciaException e) {
+            txtCodigo.setText("ERROR-ID");
+            mostrarAlerta(Alert.AlertType.ERROR, "Error de conexión",
+                    "No se pudo generar el codigo desde Oracle:\n" + e.getMessage());
+        }
+    }
+
+    private void mostrarDatosJugadorSeleccionado(Jugador jugador) {
+        if (jugador == null) {
+            txtRut.clear();
+            txtNickname.clear();
+            txtCorreo.clear();
+            cmbMembresia.setValue(null);
+            return;
+        }
+        txtRut.setText(jugador.getRut());
+        txtNickname.setText(jugador.getNickname());
+        txtCorreo.setText(jugador.getCorreo());
+        cmbMembresia.setValue(jugador.getNivelMembresia());
     }
 
     private Jugador obtenerJugador() {
