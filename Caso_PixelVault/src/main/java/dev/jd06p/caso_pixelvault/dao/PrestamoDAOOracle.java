@@ -35,14 +35,7 @@ public class PrestamoDAOOracle implements PrestamoDAO {
 
             while (rs.next()) {
 
-                String rut = rs.getString("rut");
-                String nickname = rs.getString("nickname");
-                String correo = rs.getString("correo");
-                String nivelMembresia = rs.getString("nivel_membresia");
-
-                Jugador jugador = new Jugador(
-                        rut, nickname, correo, nivelMembresia
-                );
+                Jugador jugador = JugadorMapper.mapear(rs);
 
                 PrestamoVideojuego prestamo = PrestamoMapper.mapear(rs, jugador);
 
@@ -76,19 +69,11 @@ public class PrestamoDAOOracle implements PrestamoDAO {
 
                 if (rs.next()) {
 
-                    String rut = rs.getString("rut");
-                    String nickname = rs.getString("nickname");
-                    String correo = rs.getString("correo");
-                    String nivelMembresia = rs.getString("nivel_membresia");
-
-                    Jugador jugador = new Jugador(
-                            rut, nickname, correo, nivelMembresia
-                    );
+                    Jugador jugador = JugadorMapper.mapear(rs);
 
                     PrestamoVideojuego prestamo = PrestamoMapper.mapear(rs, jugador);
 
                     return Optional.of(prestamo);
-
                 }
             }
 
@@ -235,6 +220,12 @@ public class PrestamoDAOOracle implements PrestamoDAO {
     }
 
 
+    /**
+     * Esto genera un identificador con formato JUE-NNNN.
+     * la secuencia de Oracle tiene MAXVALUE 9999 y NOCYCLE.
+     * una vez agotada, Oracle genera una SQLException,
+     * que se encapsula en PersistenciaException.
+     */
 
     @Override
     public String generarCodigo() {

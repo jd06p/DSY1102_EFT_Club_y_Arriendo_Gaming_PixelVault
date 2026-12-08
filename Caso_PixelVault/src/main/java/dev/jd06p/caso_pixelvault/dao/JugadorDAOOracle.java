@@ -29,15 +29,10 @@ public class JugadorDAOOracle implements JugadorDAO{
 
             while (rs.next()) {
 
-                String rut = rs.getString("rut");
-                String nickname = rs.getString("nickname");
-                String correo = rs.getString("correo");
-                String nivelMembresia = rs.getString("nivel_membresia");
+                Jugador jugador = JugadorMapper.mapear(rs);
 
-                Jugador jugador = new Jugador(rut, nickname, correo, nivelMembresia);
                 jugadores.add(jugador);
             }
-
 
         }catch(SQLException e){
             throw new PersistenciaException("Error al listar jugadores",e);
@@ -59,16 +54,9 @@ public class JugadorDAOOracle implements JugadorDAO{
             ps.setString(1,rut);
 
             try(ResultSet rs = ps.executeQuery()){
-                if(rs.next()){
-
-                    String rutEncontrado = rs.getString("rut");
-                    String nickname = rs.getString("nickname");
-                    String correo = rs.getString("correo");
-                    String nivelMembresia = rs.getString("nivel_membresia");
-
-                    Jugador jugador = new Jugador(rutEncontrado, nickname, correo, nivelMembresia);
-                    return(Optional.of(jugador));
-
+                if (rs.next()) {
+                    Jugador jugador = JugadorMapper.mapear(rs);
+                    return Optional.of(jugador);
                 }
 
             }
@@ -90,13 +78,8 @@ public class JugadorDAOOracle implements JugadorDAO{
             ps.setString(1,nickname);
 
             try(ResultSet rs = ps.executeQuery()){
-                if(rs.next()){
-                    String rut = rs.getString("rut");
-                    String nicknameEncontrado = rs.getString("nickname");
-                    String correo = rs.getString("correo");
-                    String nivelMembresia = rs.getString("nivel_membresia");
-
-                    Jugador jugador = new Jugador(rut, nicknameEncontrado, correo, nivelMembresia);
+                if (rs.next()) {
+                    Jugador jugador = JugadorMapper.mapear(rs);
                     return Optional.of(jugador);
                 }
             }
