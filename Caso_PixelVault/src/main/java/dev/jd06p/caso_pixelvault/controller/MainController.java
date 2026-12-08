@@ -20,6 +20,9 @@ import dev.jd06p.caso_pixelvault.repository.PrestamoRepository;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TableRow;
 import java.util.List;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.TextArea;
+import java.util.Optional;
 
 public class MainController {
     @FXML
@@ -175,6 +178,85 @@ public class MainController {
     @FXML
     protected void onIrPrestamo() {
         Navegador.navegar("prestamo-view.fxml", "Registro de Préstamo");
+    }
+
+    @FXML
+    protected void onEditarPrestamo() {
+        PrestamoVideojuego seleccionado = tablaPrestamos.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarAlerta(Alert.AlertType.WARNING,
+                    "Selección requerida",
+                    "Debes seleccionar un préstamo de la tabla para editar.");
+            return;
+        }
+
+        PrestamoController controller = Navegador.navegar("prestamo-view.fxml", "Edición de Préstamo");
+        if (controller != null) {
+            controller.cargarPrestamoParaEditar(seleccionado);
+        }
+    }
+
+    @FXML
+    protected void onEliminarPrestamo() {
+        PrestamoVideojuego seleccionado = tablaPrestamos.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarAlerta(Alert.AlertType.WARNING,
+                    "Selección requerida",
+                    "Debes seleccionar un préstamo de la tabla para eliminar.");
+            return;
+        }
+
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.setTitle("Confirmar eliminación");
+        confirmacion.setHeaderText("¿Eliminar el préstamo " + seleccionado.getCodigo() + "?");
+        confirmacion.setContentText("Videojuego: " + seleccionado.getTituloJuego()
+                + "\nJugador: " + seleccionado.getJugador().getNickname()
+                + "\n\nEsta acción no se puede deshacer.");
+
+        Optional<ButtonType> resultado = confirmacion.showAndWait();
+        if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
+            try {
+                boolean eliminado = prestamoRepository.eliminar(seleccionado.getCodigo());
+                if (eliminado) {
+                    cargarDatosDesdeRepositorio();
+                    mostrarAlerta(Alert.AlertType.INFORMATION,
+                            "Préstamo eliminado",
+                            "El préstamo " + seleccionado.getCodigo() + " fue eliminado correctamente.");
+                } else {
+                    mostrarAlerta(Alert.AlertType.WARNING,
+                            "No encontrado",
+                            "No se encontró el préstamo en la base de datos.");
+                }
+            } catch (PersistenciaException | IllegalArgumentException e) {
+                mostrarAlerta(Alert.AlertType.ERROR,
+                        "Error al eliminar",
+                        "No se pudo eliminar el préstamo:\n" + e.getMessage());
+            }
+        }
+    }
+
+    @FXML
+    protected void onVerTicket() {
+        PrestamoVideojuego seleccionado = tablaPrestamos.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarAlerta(Alert.AlertType.WARNING,
+                    "Selección requerida",
+                    "Debes seleccionar un préstamo de la tabla para ver su ticket.");
+            return;
+        }
+
+        TextArea areaTicket = new TextArea(seleccionado.emitirTicketDigital());
+        areaTicket.setEditable(false);
+        areaTicket.setWrapText(true);
+        areaTicket.setPrefRowCount(13);
+        areaTicket.setPrefColumnCount(36);
+        areaTicket.setStyle("-fx-font-family: 'Consolas', 'Monospaced'; -fx-font-size: 13px;");
+
+        Alert dialogoTicket = new Alert(Alert.AlertType.INFORMATION);
+        dialogoTicket.setTitle("Ticket Digital - " + seleccionado.getCodigo());
+        dialogoTicket.setHeaderText("Comprobante de Arriendo PixelVault");
+        dialogoTicket.getDialogPane().setContent(areaTicket);
+        dialogoTicket.showAndWait();
     }
 
 

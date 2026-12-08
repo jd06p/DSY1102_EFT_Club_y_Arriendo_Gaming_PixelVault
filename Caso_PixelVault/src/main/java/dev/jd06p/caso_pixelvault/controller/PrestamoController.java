@@ -9,6 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
@@ -22,6 +23,7 @@ public class PrestamoController {
 
     private static final String TIPO_FISICO = "Préstamo Físico";
     private static final String TIPO_DIGITAL = "Pase Digital";
+    @FXML private Label lblTituloFormulario;
 
     @FXML private TextField txtCodigo;
     @FXML private ComboBox<String> cmbTipoPrestamo;
@@ -29,8 +31,7 @@ public class PrestamoController {
     @FXML private ComboBox<String> cmbPlataforma;
     @FXML private ComboBox<String> cmbClasificacionEdad;
     @FXML private TextField txtTarifaBase;
-    @FXML private TextField txtEstado;
-
+    @FXML private ComboBox<String> cmbEstado;
     @FXML private TitledPane paneFisico;
     @FXML private TextField txtDias;
     @FXML private ComboBox<String> cmbEstadoDisco;
@@ -53,6 +54,7 @@ public class PrestamoController {
 
     private final PrestamoRepository prestamoRepository = new PrestamoRepository();
     private final JugadorRepository jugadorRepository = new JugadorRepository();
+    private PrestamoVideojuego prestamoEnEdicion;
 
 
     @FXML
@@ -64,7 +66,9 @@ public class PrestamoController {
         cmbRegion.getItems().addAll("CHILE", "USA", "EUROPA");
         cmbMembresia.getItems().addAll("BRONCE", "PLATA", "ORO");
         txtCodigo.setText("JUE-0001");
-        txtEstado.setText("RESERVADO");
+        cmbEstado.getItems().addAll("RESERVADO", "EN_USO", "FINALIZADO");
+        cmbEstado.setValue("RESERVADO");
+        cmbEstado.setDisable(true);
 
         //Pendiente hasta que este el repositorio tenga el registro transaccional conjunto
         rbExistente.setSelected(true);
@@ -88,6 +92,18 @@ public class PrestamoController {
             Jugador jugador = obtenerJugador();
             PrestamoVideojuego prestamo = crearPrestamoVideojuego(jugador);
 
+            if (prestamoEnEdicion != null) {
+                prestamo.setEstado(cmbEstado.getValue());
+                boolean actualizado = prestamoRepository.actualizar(prestamo);
+                if (actualizado) {
+                    mostrarExito("Préstamo actualizado correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
+                    Navegador.navegar("main-view.fxml", "Controlador de Prestamos de Videojuegos");
+                } else {
+                    mostrarError("No se encontró el préstamo en la base de datos para actualizar.");
+                }
+                return;
+            }
+
             prestamoRepository.insertar(prestamo);
 
             mostrarExito("Préstamo registrado correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
@@ -100,6 +116,40 @@ public class PrestamoController {
             mostrarAlerta(Alert.AlertType.ERROR, "Error de base de datos",
                     "No se pudo guardar el préstamo en Oracle:\n" + e.getMessage());
         }
+    }
+
+    public void cargarPrestamoParaEditar(PrestamoVideojuego prestamo) {
+        this.prestamoEnEdicion = prestamo;
+
+        lblTituloFormulario.setText("Edición de Préstamo (" + prestamo.getCodigo() + ")");
+        btnRegistrar.setText("Guardar Cambios");
+
+        txtCodigo.setText(prestamo.getCodigo());
+        txtVideojuego.setText(prestamo.getTituloJuego());
+        cmbPlataforma.setValue(prestamo.getPlataforma());
+        cmbClasificacionEdad.setValue(prestamo.getClasificacionEdad());
+        txtTarifaBase.setText(String.valueOf(prestamo.getTarifaBase()));
+
+        cmbEstado.setValue(prestamo.getEstado());
+        cmbEstado.setDisable(false);
+
+        Jugador jugadorMatch = cmbJugador.getItems().stream()
+                .filter(j -> j.getRut().equalsIgnoreCase(prestamo.getJugador().getRut()))
+                .findFirst()
+                .orElse(prestamo.getJugador());
+        cmbJugador.setValue(jugadorMatch);
+
+        if (prestamo instanceof PrestamoFisico fisico) {
+            cmbTipoPrestamo.setValue(TIPO_FISICO);
+            txtDias.setText(String.valueOf(fisico.getDiasArriendo()));
+            cmbEstadoDisco.setValue(fisico.getEstadoDisco());
+        } else if (prestamo instanceof PaseDigital digital) {
+            cmbTipoPrestamo.setValue(TIPO_DIGITAL);
+            cmbRegion.setValue(digital.getRegionCuenta());
+            txtHorasAcceso.setText(String.valueOf(digital.getHorasAcceso()));
+        }
+
+        cmbTipoPrestamo.setDisable(true);
     }
 
     @FXML

@@ -22,7 +22,7 @@
                 <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
             </padding>
             <children>
-                <Label text="Registro de Préstamo" />
+                <Label fx:id="lblTituloFormulario" text="Registro de Préstamo" />
                 <TitledPane text="Datos Comunes del Préstamo">
                     <content>
                         <GridPane hgap="12.0" vgap="10.0">
@@ -53,8 +53,7 @@
                                 <ComboBox fx:id="cmbPlataforma" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="3" />
                                 <ComboBox fx:id="cmbClasificacionEdad" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="4" />
                                 <TextField fx:id="txtTarifaBase" GridPane.columnIndex="1" GridPane.rowIndex="5" />
-                                <TextField fx:id="txtEstado" editable="false" text="RESERVADO" GridPane.columnIndex="1" GridPane.rowIndex="6" />
-                            </children>
+                                <ComboBox GridPane.columnIndex="1" GridPane.rowIndex="6" disable="true" fx:id="cmbEstado" maxWidth="1.7976931348623157E308"/>                            </children>
                         </GridPane>
                     </content>
                 </TitledPane>
