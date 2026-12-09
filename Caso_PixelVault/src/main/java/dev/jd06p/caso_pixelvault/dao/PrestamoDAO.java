@@ -18,4 +18,18 @@ public interface PrestamoDAO {
     boolean eliminar(String codigo);
     String generarCodigo();
     int contarPrestamosActivos(String rut);
+
+    int contarPrestamosActivos(String rut, Connection con)
+            throws SQLException;
+
+    boolean bloquearPorCodigo(String codigo, Connection con)
+            throws SQLException;
+
+    Optional<PrestamoVideojuego> buscarPorCodigo(
+            String codigo, Connection con)
+            throws SQLException;
+
+    boolean actualizar(
+            PrestamoVideojuego prestamo, Connection con)
+            throws SQLException;
 }
