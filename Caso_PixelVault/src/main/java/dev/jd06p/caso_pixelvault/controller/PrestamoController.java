@@ -71,9 +71,7 @@ public class PrestamoController {
         cmbEstado.setValue("RESERVADO");
         cmbEstado.setDisable(true);
 
-        //Pendiente hasta que este el repositorio tenga el registro transaccional conjunto
         rbExistente.setSelected(true);
-        rbNuevo.setDisable(true);
 
         cmbTipoPrestamo.valueProperty().addListener((obs, anterior, actual) -> actualizarCamposPorTipo());
         grupoJugador.selectedToggleProperty().addListener((obs, anterior, actual) -> actualizarCamposJugador());
@@ -109,9 +107,13 @@ public class PrestamoController {
             PrestamoVideojuego prestamo = crearPrestamoVideojuego(jugador, codigo);
             txtCodigo.setText(codigo);
 
-            prestamoRepository.insertar(prestamo);
-
-            mostrarExito("Préstamo registrado correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
+            if (rbNuevo.isSelected()) {
+                prestamoRepository.insertarConJugadorNuevo(prestamo);
+                mostrarExito("Jugador y préstamo registrados correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
+            } else {
+                prestamoRepository.insertar(prestamo);
+                mostrarExito("Préstamo registrado correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
+            }
             Navegador.navegar("main-view.fxml", "Controlador de Prestamos de Videojuegos");
         } catch (NumberFormatException e) {
             mostrarError("La tarifa base, los días de arriendo y las horas de acceso deben ser números enteros válidos.");
@@ -155,6 +157,7 @@ public class PrestamoController {
         }
 
         cmbTipoPrestamo.setDisable(true);
+        rbNuevo.setDisable(true);
     }
 
     @FXML
