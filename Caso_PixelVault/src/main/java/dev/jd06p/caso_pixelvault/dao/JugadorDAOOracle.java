@@ -95,12 +95,25 @@ public class JugadorDAOOracle implements JugadorDAO{
     @Override
     public void insertar(Jugador jugador) {
 
+        try (Connection con = DatabaseConnection.getConnection()) {
+
+            insertar(jugador, con);
+
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error al insertar el jugador", e);
+        }
+    }
+
+    @Override
+    public void insertar(Jugador jugador, Connection con)
+            throws SQLException {
+
         String sql = "INSERT INTO jugador " +
                 "(rut, nickname, correo, nivel_membresia) " +
                 "VALUES (?, ?, ?, ?)";
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, jugador.getRut());
             ps.setString(2, jugador.getNickname());
@@ -110,11 +123,9 @@ public class JugadorDAOOracle implements JugadorDAO{
             int filasAfectadas = ps.executeUpdate();
 
             if (filasAfectadas != 1) {
-                throw new PersistenciaException("No se pudo insertar el jugador");
+                throw new PersistenciaException(
+                        "No se pudo insertar el jugador");
             }
-
-        } catch (SQLException e) {
-            throw new PersistenciaException("Error al insertar el jugador", e);
         }
     }
 
