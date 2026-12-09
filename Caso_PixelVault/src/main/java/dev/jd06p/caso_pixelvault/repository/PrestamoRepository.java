@@ -136,7 +136,8 @@ public class PrestamoRepository {
                 }
 
                 throw new PersistenciaException(
-                        "Error al registrar el jugador y su prestamo", e);
+                        "Error al registrar el jugador y su prestamo: "
+                                + e.getMessage(), e);
             }
 
         } catch (SQLException e) {
