@@ -2,9 +2,6 @@ package dev.jd06p.caso_pixelvault.controller;
 
 import dev.jd06p.caso_pixelvault.Navegador;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
-import dev.jd06p.caso_pixelvault.model.Jugador;
-import dev.jd06p.caso_pixelvault.model.PaseDigital;
 import dev.jd06p.caso_pixelvault.model.PrestamoFisico;
 import dev.jd06p.caso_pixelvault.model.PrestamoVideojuego;
 import javafx.beans.property.SimpleObjectProperty;
@@ -17,12 +14,13 @@ import javafx.scene.control.TextField;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.scene.control.ComboBox;
-
-import java.util.Locale;
+import dev.jd06p.caso_pixelvault.dao.PersistenciaException;
+import dev.jd06p.caso_pixelvault.repository.PrestamoRepository;
+import javafx.scene.control.Alert;
+import javafx.scene.control.TableRow;
+import java.util.List;
 
 public class MainController {
-    @FXML
-    private Label welcomeText;
 
     @FXML
     private TextField txtBuscar;
@@ -30,7 +28,8 @@ public class MainController {
     @FXML
     private ComboBox<String> cmbFiltroEstado;
 
-    @FXML TableView<PrestamoVideojuego> tablaPrestamos;
+    @FXML
+    private TableView<PrestamoVideojuego> tablaPrestamos;
 
     @FXML
     private TableColumn<PrestamoVideojuego, String> colCodigo;
@@ -51,6 +50,7 @@ public class MainController {
     private TableColumn<PrestamoVideojuego, Integer> colCosto;
 
     private final ObservableList<PrestamoVideojuego> listaPrestamos = FXCollections.observableArrayList();
+    private final PrestamoRepository prestamoRepository = new PrestamoRepository();
 
     @FXML
     private void initialize() {
@@ -79,25 +79,48 @@ public class MainController {
         cmbFiltroEstado.getItems().addAll("TODOS", "RESERVADO", "EN_USO", "FINALIZADO");
         cmbFiltroEstado.setValue("TODOS");
 
-        cargarDatosPrueba();
+        configurarEstilosFilas();
         configurarFiltros();
+        cargarDatosDesdeRepositorio();
     }
 
-    private void cargarDatosPrueba() {
-        Jugador j1 = new Jugador("12345678-5", "ShadowHunter", "shadow@pixelvault.cl", "ORO");
-        Jugador j2 = new Jugador("98765432-1", "PixelQueen", "queen@pixelvault.cl", "PLATA");
+    public void cargarDatosDesdeRepositorio() {
+        try {
+            List<PrestamoVideojuego> prestamos = prestamoRepository.listarTodos();
+            listaPrestamos.setAll(prestamos);
+        } catch (PersistenciaException | IllegalArgumentException e) {
+            e.printStackTrace();
+            String detalle = (e.getCause() != null) ? "\nDetalle: " + e.getCause().getMessage() : "";
+            mostrarAlerta(Alert.AlertType.ERROR,
+                    "Error al cargar préstamos",
+                    "No se pudieron cargar los préstamos desde la base de datos:\n" + e.getMessage() + detalle);
+        }
+    }
 
-        PrestamoVideojuego p1 = new PrestamoFisico(
-                "JUE-0001", "God of War Ragnarök", "PS5", "MAYORES_18",
-                10000, j1, "SELLADO", 3
-        );
+    private void configurarEstilosFilas() {
+        tablaPrestamos.setRowFactory(tv -> new TableRow<>() {
+            @Override
+            protected void updateItem(PrestamoVideojuego prestamo, boolean empty) {
+                super.updateItem(prestamo, empty);
+                getStyleClass().removeAll("fila-reservado", "fila-en-uso", "fila-finalizado");
 
-        PrestamoVideojuego p2 = new PaseDigital(
-                "JUE-0002", "Halo Infinite", "XBOX_SERIES", "MAYORES_13",
-                8000, j2, "USA", 24
-        );
+                if (!empty && prestamo != null && prestamo.getEstado() != null) {
+                    switch (prestamo.getEstado().toUpperCase()) {
+                        case "RESERVADO" -> getStyleClass().add("fila-reservado");
+                        case "EN_USO" -> getStyleClass().add("fila-en-uso");
+                        case "FINALIZADO" -> getStyleClass().add("fila-finalizado");
+                    }
+                }
+            }
+        });
+    }
 
-        listaPrestamos.addAll(p1, p2);
+    private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
+        Alert alerta = new Alert(tipo);
+        alerta.setTitle(titulo);
+        alerta.setHeaderText(null);
+        alerta.setContentText(mensaje);
+        alerta.showAndWait();
     }
 
     private void configurarFiltros() {
@@ -134,16 +157,9 @@ public class MainController {
         });
     }
 
-
-
-    @FXML
-    protected void onHelloButtonClick() {
-        welcomeText.setText("Welcome to JavaFX Application!");
-    }
-
     @FXML
     protected void onAbout(){
-        AboutController controller = Navegador.navegar("about-view.fxml","Acerca de");
+        Navegador.navegar("about-view.fxml", "Acerca de");
     }
 
     @FXML
