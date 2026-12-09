@@ -2,7 +2,6 @@ package dev.jd06p.caso_pixelvault.controller;
 
 import dev.jd06p.caso_pixelvault.Navegador;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
 import dev.jd06p.caso_pixelvault.model.PrestamoFisico;
 import dev.jd06p.caso_pixelvault.model.PrestamoVideojuego;
 import javafx.beans.property.SimpleObjectProperty;
@@ -25,8 +24,6 @@ import javafx.scene.control.TextArea;
 import java.util.Optional;
 
 public class MainController {
-    @FXML
-    private Label welcomeText;
 
     @FXML
     private TextField txtBuscar;
@@ -161,13 +158,6 @@ public class MainController {
 
             return coincideTexto && coincideEstado;
         });
-    }
-
-
-
-    @FXML
-    protected void onHelloButtonClick() {
-        welcomeText.setText("Welcome to JavaFX Application!");
     }
 
     @FXML
