@@ -22,6 +22,7 @@ public class PrestamoController {
 
     private static final String TIPO_FISICO = "Préstamo Físico";
     private static final String TIPO_DIGITAL = "Pase Digital";
+    private static final String CODIGO_VALIDACION = "JUE-0000";
 
     @FXML private TextField txtCodigo;
     @FXML private ComboBox<String> cmbTipoPrestamo;
@@ -63,7 +64,7 @@ public class PrestamoController {
         cmbEstadoDisco.getItems().addAll("SELLADO", "COMO_NUEVO", "USADO");
         cmbRegion.getItems().addAll("CHILE", "USA", "EUROPA");
         cmbMembresia.getItems().addAll("BRONCE", "PLATA", "ORO");
-        txtCodigo.setText("JUE-0001");
+        txtCodigo.setPromptText("Se genera al registrar");
         txtEstado.setText("RESERVADO");
 
         //Pendiente hasta que este el repositorio tenga el registro transaccional conjunto
@@ -75,7 +76,6 @@ public class PrestamoController {
         cmbJugador.valueProperty().addListener((obs, anterior, actual) -> mostrarDatosJugadorSeleccionado(actual));
 
         configurarComboJugador();
-        cargarCodigoAutomatico();
         cargarJugadores();
         actualizarCamposPorTipo();
         actualizarCamposJugador();
@@ -86,8 +86,10 @@ public class PrestamoController {
     private void onRegistrar() {
         try {
             Jugador jugador = obtenerJugador();
-            PrestamoVideojuego prestamo = crearPrestamoVideojuego(jugador);
-
+            crearPrestamoVideojuego(jugador, CODIGO_VALIDACION);
+            String codigo = prestamoRepository.generarCodigo();
+            PrestamoVideojuego prestamo = crearPrestamoVideojuego(jugador, codigo);
+            txtCodigo.setText(codigo);
             prestamoRepository.insertar(prestamo);
 
             mostrarExito("Préstamo registrado correctamente en Oracle.\n\n" + prestamo.emitirTicketDigital());
@@ -131,16 +133,6 @@ public class PrestamoController {
         }
     }
 
-    private void cargarCodigoAutomatico() {
-        try {
-            txtCodigo.setText(prestamoRepository.generarCodigo());
-        }catch (PersistenciaException e) {
-            txtCodigo.setText("ERROR-ID");
-            mostrarAlerta(Alert.AlertType.ERROR, "Error de conexión",
-                    "No se pudo generar el codigo desde Oracle:\n" + e.getMessage());
-        }
-    }
-
     private void mostrarDatosJugadorSeleccionado(Jugador jugador) {
         if (jugador == null) {
             txtRut.clear();
@@ -166,12 +158,11 @@ public class PrestamoController {
         return crearDesdeFormulario();
     }
 
-    private PrestamoVideojuego crearPrestamoVideojuego(Jugador jugador) {
+    private PrestamoVideojuego crearPrestamoVideojuego(Jugador jugador, String codigo) {
         String tipo = cmbTipoPrestamo.getValue();
         if (tipo == null) {
             throw new IllegalArgumentException("Debes seleccionar un tipo de préstamo:");
         }
-        String codigo = leerTexto(txtCodigo);
         String titulo = leerTexto(txtVideojuego);
         String plataforma = cmbPlataforma.getValue();
         String clasificacion = cmbClasificacionEdad.getValue();
