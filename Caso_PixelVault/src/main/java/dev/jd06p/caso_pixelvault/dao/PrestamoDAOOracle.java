@@ -89,15 +89,28 @@ public class PrestamoDAOOracle implements PrestamoDAO {
     @Override
     public void insertar(PrestamoVideojuego prestamo) {
 
+        try (Connection con = DatabaseConnection.getConnection()) {
+
+            insertar(prestamo, con);
+
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error al insertar el prestamo", e);
+        }
+    }
+
+
+    @Override
+    public void insertar(PrestamoVideojuego prestamo, Connection con)
+            throws SQLException {
+
         String sql = "INSERT INTO prestamo " +
                 "(codigo, tipo, titulo_juego, plataforma, " +
                 "clasificacion_edad, tarifa_base, estado, jugador_rut, " +
                 "estado_disco, dias_arriendo, region_cuenta, horas_acceso) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, prestamo.getCodigo());
             ps.setString(3, prestamo.getTituloJuego());
@@ -118,32 +131,30 @@ public class PrestamoDAOOracle implements PrestamoDAO {
                 ps.setNull(11, Types.VARCHAR);
                 ps.setNull(12, Types.NUMERIC);
 
-
             } else if (prestamo instanceof PaseDigital) {
+
                 PaseDigital digital = (PaseDigital) prestamo;
 
                 ps.setString(2, "DIGITAL");
+
                 ps.setNull(9, Types.VARCHAR);
                 ps.setNull(10, Types.NUMERIC);
+
                 ps.setString(11, digital.getRegionCuenta());
                 ps.setInt(12, digital.getHorasAcceso());
 
-
             } else {
-                throw new PersistenciaException("Tipo de prestamo desconocido");
+                throw new PersistenciaException(
+                        "Tipo de prestamo desconocido");
             }
 
             int filasAfectadas = ps.executeUpdate();
 
             if (filasAfectadas != 1) {
-                throw new PersistenciaException("No se pudo insertar el prestamo");
+                throw new PersistenciaException(
+                        "No se pudo insertar el prestamo");
             }
-
-        } catch (SQLException e) {
-            throw new PersistenciaException(
-                    "Error al insertar el prestamo", e);
         }
-
     }
 
 

@@ -3,7 +3,14 @@ package dev.jd06p.caso_pixelvault.repository;
 import dev.jd06p.caso_pixelvault.dao.PrestamoDAO;
 import dev.jd06p.caso_pixelvault.dao.PrestamoDAOOracle;
 import dev.jd06p.caso_pixelvault.model.PrestamoVideojuego;
+import dev.jd06p.caso_pixelvault.dao.JugadorDAO;
+import dev.jd06p.caso_pixelvault.dao.JugadorDAOOracle;
+import dev.jd06p.caso_pixelvault.dao.PersistenciaException;
+import dev.jd06p.caso_pixelvault.database.DatabaseConnection;
+import dev.jd06p.caso_pixelvault.model.Jugador;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,6 +20,9 @@ public class PrestamoRepository {
 
     private final JugadorRepository jugadorRepository =
             new JugadorRepository();
+
+    private final JugadorDAO jugadorDAO =
+            new JugadorDAOOracle();
 
     public PrestamoRepository(PrestamoDAO dao) {
         this.dao = dao;
@@ -75,6 +85,68 @@ public class PrestamoRepository {
         dao.insertar(prestamo);
     }
 
+    public void insertarConJugadorNuevo(PrestamoVideojuego prestamo) {
+
+        if (prestamo == null) {
+            throw new IllegalArgumentException(
+                    "El prestamo no puede ser nulo");
+        }
+
+        Jugador jugador = prestamo.getJugador();
+
+        if (jugador == null) {
+            throw new IllegalArgumentException(
+                    "El jugador no puede ser nulo");
+        }
+
+        if (jugadorDAO.buscarPorRut(jugador.getRut()).isPresent()) {
+            throw new IllegalArgumentException(
+                    "El RUT ya se encuentra registrado");
+        }
+
+        if (jugadorDAO.buscarPorNickname(jugador.getNickname()).isPresent()) {
+            throw new IllegalArgumentException(
+                    "El nickname ya se encuentra registrado");
+        }
+
+        if (dao.buscarPorCodigo(prestamo.getCodigo()).isPresent()) {
+            throw new IllegalArgumentException(
+                    "El codigo del prestamo ya se encuentra registrado");
+        }
+
+        // Iniciar la transaccion.
+        try (Connection con = DatabaseConnection.getConnection()) {
+
+            con.setAutoCommit(false);
+
+            try {
+
+                jugadorDAO.insertar(jugador, con);
+
+                dao.insertar(prestamo, con);
+
+                con.commit();
+
+            } catch (SQLException | RuntimeException e) {
+
+                try {
+                    con.rollback();
+                } catch (SQLException errorRollback) {
+                    e.addSuppressed(errorRollback);
+                }
+
+                throw new PersistenciaException(
+                        "Error al registrar el jugador y su prestamo", e);
+            }
+
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error en la conexion transaccional", e);
+        }
+    }
+
+
+
 
     public boolean actualizar(PrestamoVideojuego prestamo) {
 
@@ -124,6 +196,8 @@ public class PrestamoRepository {
 
         return dao.eliminar(codigo);
     }
+
+
 
 
 }
