@@ -129,6 +129,24 @@ public class JugadorDAOOracle implements JugadorDAO{
         }
     }
 
+    @Override
+    public boolean bloquearPorRut(String rut, Connection con)
+            throws SQLException {
+
+        String sql = "SELECT rut FROM jugador " +
+                "WHERE rut = ? FOR UPDATE WAIT 5";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, rut);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                return rs.next();
+            }
+        }
+    }
+
 
 
 }

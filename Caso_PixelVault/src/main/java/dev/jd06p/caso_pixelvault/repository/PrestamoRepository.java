@@ -63,26 +63,64 @@ public class PrestamoRepository {
             throw new IllegalArgumentException(
                     "El prestamo no puede ser nulo");
         }
+
         if (dao.buscarPorCodigo(prestamo.getCodigo()).isPresent()) {
             throw new IllegalArgumentException(
                     "El codigo del prestamo ya se encuentra registrado");
         }
+
         String rut = prestamo.getJugador().getRut();
-        if (jugadorRepository.buscarPorRut(rut).isEmpty()) {
-            throw new IllegalArgumentException(
-                    "El jugador no se encuentra registrado");
-        }
 
-        //aca implemento la regla de negocio del profe
-        if (esActivo(prestamo)) {
-            int prestamosActivos = dao.contarPrestamosActivos(rut);
-            if (prestamosActivos>= 4) {
-                throw new IllegalArgumentException(
-                        "El jugador ya tiene el maximo de 4 prestamos activos");
+        try (Connection con = DatabaseConnection.getConnection()) {
+
+            con.setAutoCommit(false);
+
+            try {
+
+                // Bloquear al jugador y verificar su existencia.
+                if (!jugadorDAO.bloquearPorRut(rut, con)) {
+                    throw new IllegalArgumentException(
+                            "El jugador no se encuentra registrado");
+                }
+
+                // Validar la regla de negocio R2.
+                if (esActivo(prestamo)) {
+
+                    int prestamosActivos =
+                            dao.contarPrestamosActivos(rut, con);
+
+                    if (prestamosActivos >= 4) {
+                        throw new IllegalArgumentException(
+                                "El jugador ya tiene el maximo de 4 prestamos activos");
+                    }
+                }
+
+                dao.insertar(prestamo, con);
+
+                con.commit();
+
+            } catch (SQLException | RuntimeException e) {
+
+                try {
+                    con.rollback();
+                } catch (SQLException errorRollback) {
+                    e.addSuppressed(errorRollback);
+                }
+
+                if (e instanceof IllegalArgumentException) {
+                    throw (IllegalArgumentException) e;
+                }
+
+                throw new PersistenciaException(
+                        "Error al registrar el prestamo: "
+                                + e.getMessage(), e);
             }
-        }
 
-        dao.insertar(prestamo);
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error en la conexion transaccional: "
+                            + e.getMessage(), e);
+        }
     }
 
     public void insertarConJugadorNuevo(PrestamoVideojuego prestamo) {
@@ -155,36 +193,85 @@ public class PrestamoRepository {
             throw new IllegalArgumentException(
                     "El prestamo no puede ser nulo");
         }
-        Optional<PrestamoVideojuego> prestamoExistente =
-                dao.buscarPorCodigo(prestamo.getCodigo());
-        if (prestamoExistente.isEmpty()) {
-            return false;
-        }
-        PrestamoVideojuego prestamoAnterior =
-                prestamoExistente.get();
 
-        String rutAnterior = prestamoAnterior.getJugador().getRut();
-        String rutNuevo = prestamo.getJugador().getRut();
+        try (Connection con = DatabaseConnection.getConnection()) {
 
-        if (jugadorRepository.buscarPorRut(rutNuevo).isEmpty()) {
-            throw new IllegalArgumentException("El jugador no se encuentra registrado");
-        }
+            con.setAutoCommit(false);
 
-        boolean eraActivo = esActivo(prestamoAnterior);
-        boolean seraActivo = esActivo(prestamo);
-        boolean mismoJugador = rutAnterior.equals(rutNuevo);
+            try {
+                if (!dao.bloquearPorCodigo(prestamo.getCodigo(), con)) {
+                    con.rollback();
+                    return false;
+                }
+                Optional<PrestamoVideojuego> prestamoExistente =
+                        dao.buscarPorCodigo(prestamo.getCodigo(), con);
 
-        if (seraActivo && (!eraActivo || !mismoJugador)) {
+                if (prestamoExistente.isEmpty()) {
+                    con.rollback();
+                    return false;
+                }
+                PrestamoVideojuego prestamoAnterior =
+                        prestamoExistente.get();
 
-            int prestamosActivos =
-                    dao.contarPrestamosActivos(rutNuevo);
+                String rutAnterior =
+                        prestamoAnterior.getJugador().getRut();
 
-            if (prestamosActivos >= 4) {
-                throw new IllegalArgumentException(
-                        "El jugador ya tiene el maximo de 4 prestamos activos");
+                String rutNuevo =
+                        prestamo.getJugador().getRut();
+
+
+                if (!jugadorDAO.bloquearPorRut(rutNuevo, con)) {
+                    throw new IllegalArgumentException(
+                            "El jugador no se encuentra registrado");
+                }
+
+                boolean eraActivo = esActivo(prestamoAnterior);
+                boolean seraActivo = esActivo(prestamo);
+                boolean mismoJugador = rutAnterior.equals(rutNuevo);
+
+
+                if (seraActivo && (!eraActivo || !mismoJugador)) {
+
+                    int prestamosActivos =
+                            dao.contarPrestamosActivos(rutNuevo, con);
+
+                    if (prestamosActivos >= 4) {
+                        throw new IllegalArgumentException(
+                                "El jugador ya tiene el maximo de 4 prestamos activos");
+                    }
+                }
+
+                boolean actualizado = dao.actualizar(prestamo, con);
+
+                if (!actualizado) {
+                    con.rollback();
+                    return false;
+                }
+                con.commit();
+
+                return true;
+
+            } catch (SQLException | RuntimeException e) {
+
+                try {
+                    con.rollback();
+                } catch (SQLException errorRollback) {
+                    e.addSuppressed(errorRollback);
+                }
+
+                if (e instanceof IllegalArgumentException) {
+                    throw (IllegalArgumentException) e;
+                }
+                throw new PersistenciaException(
+                        "Error al actualizar el prestamo: "
+                                + e.getMessage(), e);
             }
+
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error en la conexion transaccional: "
+                            + e.getMessage(), e);
         }
-        return dao.actualizar(prestamo);
     }
 
 

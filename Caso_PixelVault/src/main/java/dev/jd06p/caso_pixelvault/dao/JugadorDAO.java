@@ -15,4 +15,7 @@ public interface JugadorDAO {
     void insertar(Jugador jugador);
     void insertar(Jugador jugador, Connection con)
             throws SQLException;
+
+    boolean bloquearPorRut(String rut, Connection con)
+            throws SQLException;
 }
