@@ -331,7 +331,7 @@ public class PrestamoDAOOracle implements PrestamoDAO {
             throws SQLException {
 
         String sql = "SELECT codigo FROM prestamo " +
-                "WHERE codigo = ? FOR UPDATE";
+                "WHERE codigo = ? FOR UPDATE WAIT 5";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
 

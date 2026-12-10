@@ -134,7 +134,7 @@ public class JugadorDAOOracle implements JugadorDAO{
             throws SQLException {
 
         String sql = "SELECT rut FROM jugador " +
-                "WHERE rut = ? FOR UPDATE";
+                "WHERE rut = ? FOR UPDATE WAIT 5";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
 
