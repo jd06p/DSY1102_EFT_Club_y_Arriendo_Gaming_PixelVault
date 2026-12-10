@@ -116,18 +116,29 @@ Los puntos obtenidos se muestran en el comprobante digital.
 
 El proyecto utiliza una arquitectura por capas que permite separar la interfaz gráfica, las reglas de negocio y la persistencia.
 
-Arquitectura||
-|---|---:
-| Interfaz gráfica: JavaFX, FXML y CSS |
-| Controller |
-| Repository |
-| Interfaces DAO |
-| Implementaciones DAO Oracle |
-| DatabaseConnection |
-| Oracle Database |
-| Modelo de dominio |
-| Mapper |
+```mermaid
+flowchart TD
+    A["Interfaz gráfica: JavaFX, FXML y CSS"]
+    B["Controller"]
+    C["Repository"]
+    D["Interfaces DAO"]
+    E["Implementaciones DAO Oracle"]
+    F["DatabaseConnection"]
+    G[("Oracle Database")]
+    H["Modelo de dominio"]
+    I["Mapper"]
 
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    E --> I
+    I --> H
+    B --> H
+    C --> H
+```
 
 
 ### Responsabilidad de cada capa
