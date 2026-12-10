@@ -2,7 +2,7 @@
 
 Proyecto desarrollado para la Evaluación Final Transversal (EFT) de la asignatura DSY1102 Programación Orientada a Objetos, Duoc UC.
 
-## 1 Descripción del proyecto:
+## 1. Descripción del proyecto
 
 PixelVault es un sistema de escritorio destinado a la gestión de préstamos de videojuegos para jugadores registrados.
 
@@ -10,7 +10,7 @@ La aplicación permite administrar préstamos físicos y pases digitales, calcul
 
 El sistema utiliza JavaFX para la interfaz gráfica y Oracle Database para la persistencia de la información, aplicando los principios de Programación Orientada a Objetos.
 
-## 2. Integrantes:
+## 2. Integrantes
 
 - Jonathan David Perera Lara.
 - Jenniffer Antonia Alayo Azabache.
@@ -30,7 +30,7 @@ El sistema utiliza JavaFX para la interfaz gráfica y Oracle Database para la pe
 | SQL Developer | Administración de la base de datos |
 | Git y GitHub | Control de versiones y trabajo colaborativo |
 
-## 4. Requisitos funcionales:
+## 4. Requisitos funcionales
 
 | Requisito | Descripción |
 |---|---|
@@ -102,7 +102,13 @@ Para ambas modalidades, la tarifa base debe encontrarse entre $3.000 y $30.000.
 
 ### Puntos de fidelidad
 
-El sistema calcula los puntos obtenidos por cada préstamo en función de su costo total y el nivel de membresía del jugador.
+El sistema calcula los puntos obtenidos por cada préstamo en función de su costo total y el nivel de membresía del jugador mediante el método `calcularPuntosFidelidad()`.
+
+Puntos base = costo total / 1.000 (división entera, sin redondear).
+
+Puntos obtenidos = puntos base × multiplicador de membresía.
+
+Por ejemplo, un préstamo de $13.500 genera 13 puntos base. Para un jugador PLATA, el resultado es 26 puntos.
 
 | Membresía | Multiplicador |
 |---|---:|
@@ -116,42 +122,32 @@ Los puntos obtenidos se muestran en el comprobante digital.
 
 El proyecto utiliza una arquitectura por capas que permite separar la interfaz gráfica, las reglas de negocio y la persistencia.
 
-```mermaid
-flowchart TD
-    A["Interfaz gráfica: JavaFX, FXML y CSS"]
-    B["Controller"]
-    C["Repository"]
-    D["Interfaces DAO"]
-    E["Implementaciones DAO Oracle"]
-    F["DatabaseConnection"]
-    G[("Oracle Database")]
-    H["Modelo de dominio"]
-    I["Mapper"]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    E --> I
-    I --> H
-    B --> H
-    C --> H
+```text
+JavaFX (View: FXML y CSS)
+    ↓
+Controller
+    ↓
+Repository
+    ↓
+DAO (interfaces, implementaciones Oracle y Mapper)
+    ↓
+DatabaseConnection
+    ↓
+Oracle Database
 ```
 
+El diagrama representa el flujo principal de acceso a los datos. El modelo de dominio se utiliza en los controladores, Repository y DAO; no constituye una etapa posterior a Oracle. Los Repository también utilizan `DatabaseConnection` directamente para gestionar las transacciones.
 
 ### Responsabilidad de cada capa
 
 | Capa | Responsabilidad |
 |---|---|
-| Model | Entidades, atributos, validaciones y cálculos del negocio. |
+| View | Definir la estructura y los estilos de la interfaz gráfica mediante FXML y CSS. |
 | Controller | Gestionar eventos y operaciones de la interfaz gráfica. |
 | Repository | Centralizar operaciones, reglas de negocio y transacciones. |
-| DAO | Ejecutar consultas y operaciones sobre la base de datos. |
-| Mapper | Transformar los resultados de las consultas SQL en objetos Java. |
-| Database | Administrar la configuración y creación de conexiones JDBC. |
-| View | Definir la estructura y los estilos de la interfaz gráfica. |
+| DAO | Ejecutar consultas y operaciones sobre la base de datos. Incluye `JugadorMapper` y `PrestamoMapper`, que transforman los resultados SQL en objetos Java. |
+| Database | Administrar la configuración y creación de conexiones JDBC mediante `DatabaseConnection`. |
+| Model | Representar las entidades del dominio, sus atributos, validaciones y cálculos. Es utilizado por las demás capas de la aplicación. |
 
 Los controladores utilizan los Repository para acceder a los datos, evitando ejecutar consultas SQL directamente desde la interfaz gráfica.
 
@@ -345,21 +341,33 @@ WHERE rut = ?
 FOR UPDATE WAIT 5;
 ```
 
-Durante las actualizaciones también se bloquea el préstamo correspondiente.
+La cláusula `WAIT 5` establece un tiempo de espera de hasta cinco segundos para obtener el bloqueo de la fila. Si no se consigue dentro de ese plazo, Oracle genera un error y el Repository gestiona la excepción.
 
-El bloqueo, la validación de disponibilidad y la operación de escritura se realizan utilizando la misma conexión JDBC.
+En `PrestamoRepository`, los métodos `insertar()` y `actualizar()` obtienen una conexión JDBC y desactivan la confirmación automática mediante `con.setAutoCommit(false)`.
 
-La transacción finaliza mediante COMMIT si la operación es satisfactoria o ROLLBACK si ocurre un error.
+Durante el registro de un préstamo con jugador existente, se utiliza la misma conexión (`con`) para:
 
-La cláusula WAIT 5 limita el tiempo de espera para obtener estos bloqueos de fila.
+1. Bloquear al jugador mediante `jugadorDAO.bloquearPorRut(rut, con)`.
+2. Consultar la cantidad de préstamos activos mediante `dao.contarPrestamosActivos(rut, con)`, cuando el préstamo es activo.
+3. Registrar el préstamo mediante `dao.insertar(prestamo, con)`, si se cumple R2.
 
-Esta protección se aplica a las operaciones gestionadas mediante PrestamoRepository.
+Durante la actualización, también se utiliza esa conexión para bloquear el préstamo mediante `dao.bloquearPorCodigo(codigo, con)`, consultar sus datos originales mediante `dao.buscarPorCodigo(codigo, con)`, bloquear al jugador de destino, comprobar R2 cuando corresponda y ejecutar `dao.actualizar(prestamo, con)`.
+
+Los métodos sobrecargados de los DAO que reciben `Connection con` utilizan la conexión proporcionada por el Repository sin abrir ni cerrar otra conexión ni confirmar la transacción por su cuenta.
+
+El Repository ejecuta `con.commit()` cuando la operación es satisfactoria o `con.rollback()` cuando falla o se rechaza dentro de la transacción.
+
+Las comprobaciones preliminares de duplicados y la generación del identificador pueden utilizar conexiones independientes, ya que no forman parte de la sección transaccional protegida por los bloqueos. Las restricciones de unicidad de Oracle también protegen contra inserciones duplicadas.
+
+Esta protección se aplica a las operaciones gestionadas mediante PrestamoRepository; no impone R2 a las escrituras SQL realizadas directamente fuera de la aplicación.
 
 ### Registro transaccional de jugadores nuevos
 
-El método insertarConJugadorNuevo() permite registrar un jugador y su primer préstamo dentro de una misma transacción.
+El método `insertarConJugadorNuevo()` permite registrar un jugador y su primer préstamo dentro de una misma transacción.
 
-Si alguna de las dos inserciones falla, se ejecuta un rollback para evitar registros parciales.
+Después de comprobar posibles duplicados, el Repository obtiene una conexión JDBC, desactiva la confirmación automática y ejecuta `jugadorDAO.insertar(jugador, con)` y `dao.insertar(prestamo, con)` utilizando la misma conexión.
+
+Si ambas inserciones se completan correctamente, ejecuta `con.commit()`. Si alguna falla, ejecuta `con.rollback()` para evitar registros parciales.
 
 ## 13. Requisito de interfaz I2
 
